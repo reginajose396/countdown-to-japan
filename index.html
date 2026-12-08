@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countdown to Japan</title>
+<meta name="claude:search" content="A live countdown clock to a trip to Japan, showing days, hours, minutes and seconds until departure. The viewer sets their own departure date, time and destination city, which the page remembers. It looks like a red-sun-over-Mount-Fuji poster with falling cherry blossoms above an indigo departure-board style clock. Also known as a trip countdown, vacation timer or travel countdown.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: excited, warm, a little festive — a trip you can't wait for.
+   IDEA: a Japan travel poster fused with a station departure board.
+   PICTURE: red sun rising behind Mount Fuji, sakura petals drifting; the clock below on indigo.
+   COLOUR and TYPE: white sky, hinomaru red #d7261e, indigo #1d2a5b, sakura pink; Zen Kaku Gothic New.
+   LAYOUT: title, poster scene full width, indigo clock band, then a calm settings card. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1330);--ink:light-dark(#141a33,#f3f1ee);--red:#d7261e;--ind:#1d2a5b;--ind2:light-dark(#1d2a5b,#151f47);--pink:#f6b8c8;--mut:light-dark(#5b6178,#aab0c8);--card:light-dark(#f6f6f8,#18204a);--line:light-dark(#dcdde4,#2b3566);--snow:light-dark(#ffffff,#e9ecf6);--mtn:light-dark(#2e3f7a,#24346b);--mtn2:light-dark(#4a5c9b,#33468a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;font-weight:900;text-wrap:balance}
+h1 .jp{color:var(--red)}
+.sub{margin:8px 0 0;color:var(--mut);font-size:17px}
+.scene{position:relative;height:clamp(220px,34vw,380px);overflow:hidden}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.petal{position:absolute;top:-20px;width:12px;height:10px;background:var(--pink);border-radius:80% 0 80% 0;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx),420px) rotate(540deg)}}
+@media(prefers-reduced-motion:reduce){.petal{display:none}.sec .n{transition:none}}
+.clock{background:var(--ind2);color:#fff}
+.dest{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;align-items:baseline;margin-bottom:22px;font-size:17px;color:#c9cfee}
+.dest b{color:#fff;font-size:clamp(22px,3vw,32px);font-weight:900;margin-right:10px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.5vw,18px)}
+.cell{background:#0f1736;border-radius:10px;padding:clamp(14px,2vw,24px) 8px 12px;text-align:center;border-top:4px solid var(--red)}
+.n{display:block;font-size:clamp(40px,8.5vw,108px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.l{display:block;margin-top:8px;font-size:15px;color:#c9cfee}
+.l i{font-style:normal;color:var(--pink);margin-left:6px}
+.done{display:none;text-align:center;padding:12px 0}
+.done strong{display:block;font-size:clamp(36px,7vw,80px);font-weight:900;line-height:1.05;color:var(--pink)}
+.clock.over .grid{display:none}.clock.over .done{display:block}
+.bar{margin-top:22px;height:8px;background:#0f1736;border-radius:8px;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--red));border-radius:8px}
+.barl{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:14px;color:#c9cfee}
+.set{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,3vw,28px);max-width:760px}
+.set h2{margin:0 0 4px;font-size:22px}
+.set p{margin:0 0 18px;color:var(--mut)}
+form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 20px;border-radius:8px;border:0;background:var(--red);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.note{font-size:14px;color:var(--mut)}
+@media(max-width:600px){form{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Countdown to Japan <span class="jp">日本へ</span></h1>
+  <p class="sub" id="sub">Every second closer to the trip.</p>
+</div></header>
+
+<div class="scene" id="scene" aria-hidden="true">
+  <svg viewBox="0 0 1200 380" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--bg)"/><stop offset="1" stop-color="#f6b8c8" stop-opacity=".35"/></linearGradient>
+      <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8402f"/><stop offset="1" stop-color="#c41d16"/></linearGradient>
+      <linearGradient id="m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--mtn2)"/><stop offset=".55" stop-color="var(--mtn)"/></linearGradient>
+    </defs>
+    <rect width="1200" height="380" fill="url(#sky)"/>
+    <circle cx="600" cy="150" r="118" fill="url(#sun)"/>
+    <g fill="var(--ink)" opacity=".18"><rect x="250" y="120" width="110" height="3" rx="1.5"/><rect x="840" y="96" width="140" height="3" rx="1.5"/><rect x="880" y="110" width="80" height="3" rx="1.5"/></g>
+    <path d="M0 380 L0 330 Q200 300 380 320 L520 210 Q600 150 680 210 L860 320 Q1020 300 1200 330 L1200 380Z" fill="url(#m)"/>
+    <path d="M520 210 Q600 150 680 210 L652 228 L630 214 L606 234 L584 214 L560 232 L540 220Z" fill="var(--snow)"/>
+    <path d="M600 165 L680 210 L860 320 L760 380 L640 380Z" fill="#000" opacity=".12"/>
+    <path d="M0 380 L0 350 Q300 320 600 352 Q900 320 1200 350 L1200 380Z" fill="var(--ind)"/>
+    <g fill="var(--red)" transform="translate(150 250)">
+      <rect x="-6" y="-8" width="92" height="9" rx="3"/><rect x="2" y="8" width="76" height="6"/>
+      <rect x="12" y="0" width="9" height="110"/><rect x="59" y="0" width="9" height="110"/>
+    </g>
+  </svg>
+</div>
+
+<section class="clock band" id="clock" aria-live="off">
+  <div class="wrap">
+    <div class="dest"><span><b id="city">Tokyo</b><span id="when"></span></span><span id="jst"></span></div>
+    <div class="grid">
+      <div class="cell"><span class="n" id="d">0</span><span class="l">days<i>日</i></span></div>
+      <div class="cell"><span class="n" id="h">00</span><span class="l">hours<i>時間</i></span></div>
+      <div class="cell"><span class="n" id="m">00</span><span class="l">minutes<i>分</i></span></div>
+      <div class="cell sec"><span class="n" id="s">00</span><span class="l">seconds<i>秒</i></span></div>
+    </div>
+    <div class="done"><strong>いってらっしゃい!</strong>Time to go — have an amazing trip.</div>
+    <div class="bar" role="progressbar" aria-label="Trip countdown progress" id="bar"><span id="fill"></span></div>
+    <div class="barl"><span id="startl"></span><span id="pct"></span></div>
+  </div>
+</section>
+
+<section class="band"><div class="wrap">
+  <div class="set">
+    <h2>Your trip</h2>
+    <p>Set your departure and the clock updates right away. It's saved in this browser.</p>
+    <form id="f">
+      <label>Departure date<input type="date" id="fd" required></label>
+      <label>Time<input type="time" id="ft" required></label>
+      <label>Heading to
+        <select id="fc"></select></label>
+      <div class="row">
+        <button type="submit">Save trip</button>
+        <button type="button" class="ghost" id="reset">Reset</button>
+        <span class="note" id="msg">Sample date shown until you set yours.</span>
+      </div>
+    </form>
+  </div>
+</div></section>
+
+<script>
+{
+const CITIES=['Tokyo','Osaka','Kyoto','Sapporo','Fukuoka','Okinawa','Hiroshima','Nara','Nagoya','Hokkaido'];
+const JP={Tokyo:'東京',Osaka:'大阪',Kyoto:'京都',Sapporo:'札幌',Fukuoka:'福岡',Okinawa:'沖縄',Hiroshima:'広島',Nara:'奈良',Nagoya:'名古屋',Hokkaido:'北海道'};
+const KEY='japanCountdown.v1';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+$('fc').innerHTML=CITIES.map(c=>`<option value="${c}">${c} · ${JP[c]}</option>`).join('');
+
+const sample=()=>{const d=new Date();d.setMonth(d.getMonth()+4,1);return{date:ymd(d),time:'10:00',city:'Tokyo',created:Date.now(),sample:true}};
+let trip;
+try{trip=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!trip||!trip.date)trip=sample();
+
+const target=()=>{const[y,mo,da]=trip.date.split('-').map(Number);const[h,mi]=(trip.time||'00:00').split(':').map(Number);return new Date(y,mo-1,da,h,mi)};
+
+function fillForm(){$('fd').value=trip.date;$('ft').value=trip.time;$('fc').value=trip.city;$('msg').textContent=trip.sample?'Sample date shown until you set yours.':'Saved in this browser.'}
+
+function render(){
+  const t=target(),now=Date.now(),left=t-now;
+  $('city').textContent=trip.city+' '+(JP[trip.city]||'');
+  $('when').textContent=t.toLocaleString(undefined,{weekday:'short',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+  try{$('jst').textContent='Now in Japan: '+new Date(now).toLocaleTimeString(undefined,{timeZone:'Asia/Tokyo',hour:'numeric',minute:'2-digit'})}catch(e){}
+  $('clock').classList.toggle('over',left<=0);
+  const L=Math.max(0,left),s=Math.floor(L/1000);
+  $('d').textContent=Math.floor(s/86400);$('h').textContent=pad(Math.floor(s%86400/3600));$('m').textContent=pad(Math.floor(s%3600/60));$('s').textContent=pad(s%60);
+  const total=t-trip.created,p=total>0?Math.min(100,Math.max(0,(now-trip.created)/total*100)):100;
+  $('fill').style.width=p.toFixed(2)+'%';$('bar').setAttribute('aria-valuenow',Math.round(p));
+  $('startl').textContent='Since you started counting';$('pct').textContent=p.toFixed(1)+'% of the wait done';
+  $('sub').textContent=left>0?`${Math.ceil(L/86400000)} sleeps until ${trip.city}.`:`It's Japan time!`;
+  document.title=left>0?`${Math.floor(s/86400)}d ${pad(Math.floor(s%86400/3600))}h · Japan`:'Countdown to Japan';
+}
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const changed=$('fd').value!==trip.date||$('ft').value!==trip.time;
+  trip={date:$('fd').value,time:$('ft').value||'00:00',city:$('fc').value,created:(changed||trip.sample)?Date.now():trip.created,sample:false};
+  try{localStorage.setItem(KEY,JSON.stringify(trip))}catch(e){}
+  fillForm();render();
+});
+$('reset').addEventListener('click',()=>{try{localStorage.removeItem(KEY)}catch(e){}trip=sample();fillForm();render()});
+
+const sc=$('scene');
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  for(let i=0;i<22;i++){const p=document.createElement('span');p.className='petal';
+    p.style.left=Math.random()*100+'%';p.style.setProperty('--dx',(Math.random()*160-40)+'px');
+    p.style.animationDuration=(7+Math.random()*7)+'s';p.style.animationDelay=(-Math.random()*14)+'s';
+    p.style.transform=`scale(${.6+Math.random()*.7})`;sc.appendChild(p)}
+}
+fillForm();render();setInterval(render,1000);
+}
+</script>
+</body>
+</html>
